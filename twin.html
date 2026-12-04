@@ -1,0 +1,806 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <meta name="theme-color" content="#070A14">
+  <meta name="description" content="双生 —— 一次按键，两个灵魂反向而行。无限关卡的双人同步益智游戏。">
+  <title>双生 · TWIN</title>
+
+  <link rel="icon"
+    href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%236DE8FF'/%3E%3Cstop offset='1' stop-color='%23B88CFF'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='64' height='64' rx='16' fill='%230B1020'/%3E%3Ccircle cx='25' cy='32' r='11' fill='none' stroke='url(%23g)' stroke-width='4'/%3E%3Ccircle cx='39' cy='32' r='11' fill='none' stroke='url(%23g)' stroke-width='4' opacity='.6'/%3E%3C/svg%3E">
+
+  <script src="https://ulnae.github.io/tools/utils/tailwindcss.js"></script>
+  <script>tailwind.config = { darkMode: 'media' };</script>
+  <script src="https://ulnae.github.io/tools/utils/vue.global.prod.js"></script>
+
+  <style>
+    :root {
+      --bg: #070A14;
+      --cyan: #6DE8FF;
+      --violet: #B88CFF;
+      --text: #EAF0FF;
+      --muted: #8B9AC4;
+    }
+
+    [v-cloak] { display: none; }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    html { background: var(--bg); -webkit-text-size-adjust: 100%; }
+    body {
+      min-height: 100vh; margin: 0; overflow-x: hidden;
+      background: var(--bg); color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC",
+        "Helvetica Neue", "Microsoft YaHei", system-ui, sans-serif;
+      -webkit-font-smoothing: antialiased;
+      overscroll-behavior-y: none;
+    }
+    .tnum { font-variant-numeric: tabular-nums; }
+
+    /* ── 背景：深海星云 + 细网格 ─────────────────────────── */
+    .cosmos {
+      position: fixed; inset: 0; z-index: -2; pointer-events: none;
+      background:
+        radial-gradient(62% 46% at 10% 4%, rgba(55, 88, 220, .30), transparent 70%),
+        radial-gradient(52% 42% at 92% 12%, rgba(150, 62, 214, .26), transparent 72%),
+        radial-gradient(58% 48% at 84% 88%, rgba(20, 148, 178, .18), transparent 72%),
+        var(--bg);
+    }
+    .cosmos::after {
+      content: ""; position: absolute; inset: 0; opacity: .42;
+      background-image:
+        linear-gradient(rgba(255,255,255,.035) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(255,255,255,.035) 1px, transparent 1px);
+      background-size: 38px 38px;
+      -webkit-mask-image: radial-gradient(72% 62% at 50% 40%, #000, transparent 100%);
+      mask-image: radial-gradient(72% 62% at 50% 40%, #000, transparent 100%);
+    }
+    .orb {
+      position: fixed; z-index: -1; border-radius: 50%; pointer-events: none;
+      filter: blur(72px); opacity: .5;
+      animation: drift 15s ease-in-out infinite alternate;
+    }
+    .orb-a { width: 280px; height: 280px; background: #3B5BFF; top: -90px; left: -70px; }
+    .orb-b {
+      width: 250px; height: 250px; background: #9B4DFF; bottom: -80px; right: -70px;
+      animation-delay: -7s;
+    }
+    @keyframes drift {
+      from { transform: translate3d(0,0,0) scale(1); }
+      to   { transform: translate3d(26px,28px,0) scale(1.12); }
+    }
+
+    /* ── 标题区（无顶栏） ────────────────────────────────── */
+    .hero { position: relative; text-align: center; }
+    .sigil {
+      position: relative; width: 70px; height: 70px; margin: 0 auto 16px;
+      display: grid; place-items: center;
+    }
+    .sigil::before {
+      content: ""; position: absolute; inset: 0; border-radius: 22px;
+      background: linear-gradient(135deg, rgba(109,232,255,.16), rgba(184,140,255,.16));
+      border: 1px solid rgba(255,255,255,.12);
+      box-shadow: 0 14px 40px -18px rgba(109,232,255,.7), inset 0 1px 0 rgba(255,255,255,.1);
+    }
+    .kicker {
+      font-size: 9.5px; letter-spacing: .34em; text-indent: .17em;
+      text-transform: uppercase; color: var(--muted);
+    }
+    .title {
+      margin: 8px 0 5px; font-size: 36px; font-weight: 700; line-height: 1.1;
+      letter-spacing: .22em; text-indent: .11em;
+      background: linear-gradient(100deg, #FFFFFF 8%, var(--cyan) 48%, var(--violet) 92%);
+      -webkit-background-clip: text; background-clip: text; color: transparent;
+    }
+    .subtitle { font-size: 11.5px; letter-spacing: .14em; text-indent: .07em; color: var(--muted); }
+    .fb {
+      position: absolute; top: 4px; right: 0; width: 38px; height: 38px;
+      display: grid; place-items: center; border-radius: 13px;
+      border: 1px solid rgba(255,255,255,.1); background: rgba(255,255,255,.045);
+      color: var(--muted); transition: .2s ease;
+    }
+    .fb:hover {
+      color: var(--cyan); border-color: rgba(109,232,255,.42);
+      background: rgba(109,232,255,.09);
+    }
+    .fb:active { transform: scale(.92); }
+
+    /* ── 状态条 ──────────────────────────────────────────── */
+    .status {
+      display: grid; grid-template-columns: 1fr auto 1fr auto 1fr;
+      align-items: center; gap: 5px; padding: 13px 8px;
+      border: 1px solid rgba(255,255,255,.08); border-radius: 20px;
+      background: linear-gradient(180deg, rgba(255,255,255,.055), rgba(255,255,255,.018));
+      backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
+    }
+    .stat { min-width: 0; text-align: center; }
+    .stat .lbl {
+      display: block; font-size: 9px; letter-spacing: .24em; text-indent: .12em;
+      text-transform: uppercase; color: var(--muted);
+    }
+    .stat .num {
+      display: block; margin-top: 5px; font-size: 22px; font-weight: 650;
+      line-height: 1; color: #F2F6FF;
+    }
+    .stat.accent .num { color: var(--violet); }
+    .sep {
+      width: 1px; height: 26px;
+      background: linear-gradient(transparent, rgba(255,255,255,.16), transparent);
+    }
+
+    /* ── 棋盘 ────────────────────────────────────────────── */
+    .stage { position: relative; margin-top: 24px; }
+    .stage-glow {
+      position: absolute; inset: 6% 0; pointer-events: none;
+      background: radial-gradient(closest-side, rgba(109,232,255,.16), transparent 72%);
+      filter: blur(22px);
+    }
+    .board-frame {
+      position: relative; padding: 1px; border-radius: 26px;
+      background: linear-gradient(140deg, rgba(109,232,255,.6), rgba(184,140,255,.5) 55%, rgba(109,232,255,.18));
+      box-shadow: 0 32px 72px -34px rgba(88,110,255,.7);
+    }
+    .board {
+      position: relative; aspect-ratio: 1 / 1; overflow: hidden;
+      border-radius: 25px;
+      background: linear-gradient(150deg, #0E1528, #090D19);
+      box-shadow: inset 0 0 70px rgba(0,0,0,.48);
+      touch-action: none;
+    }
+    .board::after {
+      content: ""; position: absolute; inset: 0; pointer-events: none;
+      border-radius: inherit; box-shadow: inset 0 0 0 1px rgba(255,255,255,.045);
+    }
+    .cell { position: absolute; border-radius: 3px; }
+    .cell.floor {
+      background: rgba(255,255,255,.028);
+      box-shadow: inset 0 0 0 1px rgba(255,255,255,.022);
+    }
+    .cell.wall {
+      border-radius: 6px;
+      background: linear-gradient(150deg, #3A486D, #1B2340);
+      box-shadow: inset 0 1px 0 rgba(255,255,255,.16), 0 3px 9px rgba(0,0,0,.38);
+    }
+    .cell.goalW::before, .cell.goalP::before {
+      content: ""; position: absolute; inset: 22%; border-radius: 50%;
+      border: 1.5px dashed rgba(109,232,255,.78);
+      box-shadow: 0 0 13px rgba(109,232,255,.28);
+      animation: breathe 2.6s ease-in-out infinite;
+    }
+    .cell.goalP::before {
+      border-color: rgba(184,140,255,.88);
+      box-shadow: 0 0 13px rgba(184,140,255,.32);
+      animation-delay: -1.3s;
+    }
+    @keyframes breathe {
+      0%, 100% { opacity: .5; transform: scale(.9); }
+      50%      { opacity: 1;  transform: scale(1); }
+    }
+
+    .token {
+      position: absolute; left: 0; top: 0;
+      transition: transform .14s cubic-bezier(.3, .9, .4, 1);
+      will-change: transform;
+    }
+    .token::before {
+      content: ""; position: absolute; inset: 8%; border-radius: 50%;
+      filter: blur(10px); opacity: .72;
+    }
+    .token::after {
+      content: ""; position: absolute; inset: 24%; border-radius: 50%;
+      box-shadow: inset -3px -4px 8px rgba(0,0,0,.38),
+                  inset 2px 2px 5px rgba(255,255,255,.5),
+                  0 0 0 1px rgba(255,255,255,.16);
+    }
+    .token.white { z-index: 6; }
+    .token.white::before { background: rgba(109,232,255,.5); }
+    .token.white::after {
+      background: radial-gradient(circle at 32% 26%, #FFFFFF, #CFEDFF 52%, #6B8FD1);
+    }
+    .token.purple { z-index: 5; }
+    .token.purple::before { background: rgba(184,140,255,.55); }
+    .token.purple::after {
+      background: radial-gradient(circle at 32% 26%, #F6E4FF, #C39BFF 52%, #7138CF);
+    }
+
+    .legend {
+      display: flex; justify-content: center; gap: 22px; margin-top: 14px;
+      font-size: 10.5px; letter-spacing: .08em; color: var(--muted);
+    }
+    .dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
+    .dot-w { background: #CFEDFF; box-shadow: 0 0 9px rgba(109,232,255,.8); }
+    .dot-p { background: #C39BFF; box-shadow: 0 0 9px rgba(184,140,255,.8); }
+
+    /* ── 操作 ────────────────────────────────────────────── */
+    .actions { display: flex; gap: 10px; margin-top: 22px; }
+    .ghost {
+      flex: 1; height: 42px; border-radius: 14px;
+      border: 1px solid rgba(255,255,255,.09);
+      background-color: rgba(255,255,255,.045) !important; color: #C9D4F0;
+      font-size: 13px; font-weight: 500;
+      display: flex; align-items: center; justify-content: center; gap: 8px;
+      transition: .16s ease;
+    }
+    .ghost:hover:not(:disabled) {
+      border-color: rgba(184,140,255,.38);
+      background-color: rgba(184,140,255,.1) !important;
+    }
+    .ghost:active:not(:disabled) { transform: scale(.97); }
+    .ghost:disabled { opacity: .45; }
+    .key {
+      font-size: 9px; padding: 1px 5px; border-radius: 5px;
+      background: rgba(255,255,255,.08); color: var(--muted);
+    }
+    .pad-wrap { display: grid; place-items: center; margin-top: 16px; }
+    .pad {
+      display: grid; grid-template-columns: repeat(3, 54px);
+      grid-template-rows: repeat(3, 54px); gap: 8px; place-items: center;
+    }
+    .pad-btn {
+      width: 54px; height: 54px; border-radius: 17px;
+      border: 1px solid rgba(255,255,255,.09);
+      background-image: linear-gradient(160deg, rgba(255,255,255,.075), rgba(255,255,255,.02)) !important;
+      color: #C9D4F0; display: grid; place-items: center;
+      box-shadow: inset 0 1px 0 rgba(255,255,255,.07);
+      transition: .14s ease;
+    }
+    .pad-btn:hover {
+      color: #fff; border-color: rgba(109,232,255,.42);
+      background-image: linear-gradient(160deg, rgba(109,232,255,.14), rgba(184,140,255,.08)) !important;
+    }
+    .pad-btn:active {
+      transform: scale(.92); color: #fff;
+      border-color: rgba(109,232,255,.6);
+      background-image: linear-gradient(160deg, rgba(109,232,255,.22), rgba(184,140,255,.14)) !important;
+      box-shadow: 0 0 24px -6px rgba(109,232,255,.6);
+    }
+    .pad-core {
+      width: 9px; height: 9px; transform: rotate(45deg);
+      border: 1px solid rgba(184,140,255,.75);
+      background: rgba(184,140,255,.12);
+    }
+    .hint {
+      margin-top: 14px; text-align: center;
+      font-size: 10.5px; line-height: 1.7; letter-spacing: .04em; text-indent: .02em;
+      color: rgba(139,154,196,.72);
+    }
+
+    /* ── 通关弹窗 ────────────────────────────────────────── */
+    .veil {
+      position: fixed; inset: 0; z-index: 50; padding: 24px;
+      display: grid; place-items: center;
+      background: rgba(3,5,12,.78);
+      backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
+    }
+    .dialog {
+      width: min(340px, 100%); padding: 1px; border-radius: 26px;
+      background: linear-gradient(150deg, rgba(109,232,255,.6), rgba(184,140,255,.5));
+      box-shadow: 0 32px 90px -30px rgba(0,0,0,.95);
+      animation: pop .3s cubic-bezier(.2,1.1,.4,1) both;
+    }
+    @keyframes pop {
+      from { opacity: 0; transform: translateY(12px) scale(.93); }
+      to   { opacity: 1; transform: translateY(0) scale(1); }
+    }
+    .dialog-inner {
+      border-radius: 25px; padding: 26px 22px 22px;
+      background: linear-gradient(165deg, #161D33, #0C1120);
+      text-align: center;
+    }
+    .badge {
+      width: 54px; height: 54px; margin: 0 auto; border-radius: 18px;
+      display: grid; place-items: center; color: #08101D;
+      background: linear-gradient(135deg, var(--cyan), var(--violet));
+      box-shadow: 0 12px 30px -12px rgba(109,232,255,.8);
+    }
+    .dialog h2 {
+      margin-top: 16px; font-size: 21px; font-weight: 700; letter-spacing: .16em;
+      text-indent: .08em;
+    }
+    .dialog .tip { margin-top: 8px; font-size: 12px; color: var(--muted); }
+    .result {
+      display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 20px;
+    }
+    .result > div {
+      border: 1px solid rgba(255,255,255,.07); border-radius: 13px;
+      background: rgba(255,255,255,.03); padding: 9px 4px;
+    }
+    .result span { display: block; font-size: 9px; letter-spacing: .16em; text-indent: .08em; color: var(--muted); }
+    .result b { display: block; margin-top: 5px; font-size: 16px; font-weight: 650; }
+    .result b.hi { color: var(--violet); }
+    .record {
+      display: inline-block; margin-top: 14px; padding: 4px 10px;
+      border-radius: 999px; font-size: 10.5px; font-weight: 600;
+      color: #FFD166; background: rgba(255,209,102,.12);
+      border: 1px solid rgba(255,209,102,.22);
+    }
+    .primary {
+      width: 100%; height: 44px; margin-top: 20px; border-radius: 14px;
+      border: 0; color: #08101D; font-size: 14px; font-weight: 700; letter-spacing: .08em; text-indent: .04em;
+      background-image: linear-gradient(100deg, var(--cyan), var(--violet)) !important;
+      box-shadow: 0 14px 30px -14px rgba(109,232,255,.8);
+      transition: .16s ease;
+    }
+    .primary:active { transform: scale(.97); }
+    .secondary {
+      width: 100%; height: 34px; margin-top: 8px; border: 0;
+      background: transparent; color: var(--muted);
+      font-size: 12px; transition: .16s ease;
+    }
+    .secondary:hover { color: var(--text); }
+    .secondary:active { opacity: .5; }
+
+    /* 键盘焦点可见（鼠标点击时不显示） */
+    .fb:focus-visible, .ghost:focus-visible, .pad-btn:focus-visible,
+    .primary:focus-visible, .secondary:focus-visible {
+      outline: 2px solid var(--cyan) !important;
+      outline-offset: 3px !important;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: .001ms !important;
+        animation-delay: 0s !important;
+        transition-duration: .001ms !important;
+      }
+    }
+  </style>
+</head>
+
+<body>
+  <div class="cosmos" aria-hidden="true"></div>
+  <div class="orb orb-a" aria-hidden="true"></div>
+  <div class="orb orb-b" aria-hidden="true"></div>
+
+  <div id="app" v-cloak>
+    <main class="mx-auto w-full max-w-[500px] px-5 pb-[calc(env(safe-area-inset-bottom)+36px)] pt-[calc(env(safe-area-inset-top)+48px)]">
+
+      <!-- ══ 标题（无导航栏） ══════════════════════════════ -->
+      <section class="hero">
+        <a href="./feedback?f=双生" target="_blank" rel="noopener" class="fb" title="意见反馈" aria-label="意见反馈">
+          <svg class="h-[17px] w-[17px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z" />
+          </svg>
+        </a>
+
+        <div class="sigil" aria-hidden="true">
+          <svg class="h-9 w-9" viewBox="0 0 48 48" fill="none">
+            <defs>
+              <linearGradient id="twinG" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0" stop-color="#6DE8FF" />
+                <stop offset="1" stop-color="#B88CFF" />
+              </linearGradient>
+            </defs>
+            <circle cx="19" cy="24" r="10.5" stroke="url(#twinG)" stroke-width="2.4" />
+            <circle cx="29" cy="24" r="10.5" stroke="url(#twinG)" stroke-width="2.4" opacity=".58" />
+            <circle cx="19" cy="24" r="2" fill="#6DE8FF" />
+            <circle cx="29" cy="24" r="2" fill="#B88CFF" />
+          </svg>
+        </div>
+        <p class="kicker">Dual Mind Puzzle</p>
+        <h1 class="title">双 生</h1>
+        <p class="subtitle">一次按键 · 两个方向 · 同一个终点</p>
+      </section>
+
+      <!-- ══ 状态 ══════════════════════════════════════════ -->
+      <section class="status mt-7" aria-label="游戏状态">
+        <div class="stat">
+          <span class="lbl">Level</span>
+          <span class="num tnum">{{ levelIndex + 1 }}</span>
+        </div>
+        <span class="sep" aria-hidden="true"></span>
+        <div class="stat">
+          <span class="lbl">Moves</span>
+          <span class="num tnum">{{ moves }}</span>
+        </div>
+        <span class="sep" aria-hidden="true"></span>
+        <div class="stat accent">
+          <span class="lbl">Par</span>
+          <span class="num tnum">{{ level ? level.minSteps : '—' }}</span>
+        </div>
+      </section>
+
+      <!-- ══ 棋盘 ══════════════════════════════════════════ -->
+      <section class="stage">
+        <div class="stage-glow" aria-hidden="true"></div>
+        <div class="board-frame">
+          <div ref="boardRef" class="board"
+            @touchstart.passive="onTouchStart" @touchend.passive="onTouchEnd">
+            <div v-for="c in cells" :key="c.idx" class="cell" :class="{
+                floor: !c.wall, wall: c.wall, goalW: c.goalW, goalP: c.goalP
+              }" :style="cellStyle(c.idx)"></div>
+            <div class="pointer-events-none absolute inset-0">
+              <div class="token white" :style="tokenStyle(wPos)"></div>
+              <div class="token purple" :style="tokenStyle(pPos)"></div>
+            </div>
+          </div>
+        </div>
+        <div class="legend">
+          <span><i class="dot dot-w mr-1.5"></i>白 · 顺行</span>
+          <span><i class="dot dot-p mr-1.5"></i>紫 · 逆行</span>
+        </div>
+        <p v-if="bestRecord" class="tnum mt-2 text-center text-[10px] tracking-wider text-[color:var(--muted)]">
+          本关最佳 {{ bestRecord }} 步
+        </p>
+      </section>
+
+      <!-- ══ 操作 ══════════════════════════════════════════ -->
+      <section class="actions">
+        <button type="button" class="ghost" :disabled="!canUndo" @click="undo">
+          <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M9 14 4 9l5-5" /><path d="M4 9h11a5 5 0 0 1 0 10h-3" />
+          </svg>
+          撤销 <span class="key">Z</span>
+        </button>
+        <button type="button" class="ghost" :disabled="moves === 0" @click="reset">
+          <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M3 12a9 9 0 1 0 3-6.7L3 8" /><path d="M3 3v5h5" />
+          </svg>
+          重来 <span class="key">R</span>
+        </button>
+      </section>
+
+      <section class="pad-wrap">
+        <div class="pad">
+          <button type="button" class="pad-btn col-start-2 row-start-1" @click="move(0,-1)" aria-label="向上">
+            <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5m0 0-6 6m6-6 6 6" /></svg>
+          </button>
+          <button type="button" class="pad-btn col-start-1 row-start-2" @click="move(-1,0)" aria-label="向左">
+            <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5m0 0 6-6m-6 6 6 6" /></svg>
+          </button>
+          <div class="pad-core col-start-2 row-start-2" aria-hidden="true"></div>
+          <button type="button" class="pad-btn col-start-3 row-start-2" @click="move(1,0)" aria-label="向右">
+            <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14m0 0-6-6m6 6-6 6" /></svg>
+          </button>
+          <button type="button" class="pad-btn col-start-2 row-start-3" @click="move(0,1)" aria-label="向下">
+            <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14m0 0 6-6m-6 6-6-6" /></svg>
+          </button>
+        </div>
+      </section>
+      <p class="hint">方向键 / WASD 移动 · Z 撤销 · R 重来 · 棋盘可滑动</p>
+    </main>
+
+    <!-- ══ 通关弹窗 ════════════════════════════════════════ -->
+    <div v-if="showWin" class="veil">
+      <div class="dialog">
+        <div class="dialog-inner">
+          <div class="badge">
+            <svg class="h-7 w-7" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+              <path d="m5 13 4 4L19 7" />
+            </svg>
+          </div>
+          <h2>归位成功</h2>
+          <p class="tip">{{ winTip }}</p>
+          <div class="result">
+            <div><span>LEVEL</span><b class="tnum">{{ levelIndex + 1 }}</b></div>
+            <div><span>MOVES</span><b class="tnum">{{ moves }}</b></div>
+            <div><span>PAR</span><b class="hi tnum">{{ level.minSteps }}</b></div>
+          </div>
+          <p v-if="isRecord" class="record">✦ 新纪录</p>
+          <button type="button" class="primary" @click="nextLevel">下一关</button>
+          <button type="button" class="secondary" @click="replay">重玩本关</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      const { createApp, ref, computed, onMounted, onBeforeUnmount } = Vue;
+
+      /* ==========================================================
+         关卡生成：难度无上限
+         ========================================================== */
+      const DIRS = [[0, -1], [0, 1], [-1, 0], [1, 0]];
+      const STATE_BUDGET = 260000;
+      const STORE_KEY = 'twin-best-v1';
+
+      function mulberry32(a) {
+        return function () {
+          a |= 0; a = a + 0x6D2B79F5 | 0;
+          let t = Math.imul(a ^ a >>> 15, 1 | a);
+          t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
+          return ((t ^ t >>> 14) >>> 0) / 4294967296;
+        };
+      }
+
+      function stepIdx(grid, n, idx, dx, dy) {
+        const x = idx % n;
+        const y = (idx - x) / n;
+        const nx = x + dx, ny = y + dy;
+        if (nx < 0 || ny < 0 || nx >= n || ny >= n) return idx;
+        if (grid[ny][nx] === 1) return idx;
+        return ny * n + nx;
+      }
+
+      function findGoal(grid, n, wS, pS, target, rng) {
+        const total = n * n;
+        const start = wS * total + pS;
+        const dist = new Map([[start, 0]]);
+        const queue = [start];
+        const budget = target > 200 ? Math.min(900000, STATE_BUDGET + target * 700) : STATE_BUDGET;
+        let head = 0, maxDepth = 0, pool = [];
+
+        while (head < queue.length) {
+          const cur = queue[head++];
+          const d = dist.get(cur);
+
+          if (d > maxDepth) {
+            if (maxDepth >= target) break;
+            maxDepth = d;
+            pool = [];
+          }
+          if (d === maxDepth) pool.push(cur);
+          if (maxDepth >= target) continue;
+          if (dist.size >= budget) break;
+
+          const w = Math.floor(cur / total), p = cur - w * total;
+          for (let i = 0; i < 4; i++) {
+            const dx = DIRS[i][0], dy = DIRS[i][1];
+            const nw = stepIdx(grid, n, w, dx, dy);
+            const np = stepIdx(grid, n, p, -dx, -dy);
+            const nk = nw * total + np;
+            if (dist.has(nk)) continue;
+            dist.set(nk, d + 1);
+            queue.push(nk);
+          }
+        }
+
+        if (maxDepth < 1 || !pool.length) return null;
+        const valid = pool.filter(k => Math.floor(k / total) !== k % total);
+        const list = valid.length ? valid : pool;
+        const pick = list[(rng() * list.length) | 0];
+        return { wG: Math.floor(pick / total), pG: pick % total, minSteps: maxDepth };
+      }
+
+      function largestFreeArea(grid, n) {
+        const seen = new Set();
+        let best = [];
+        for (let i = 0; i < n * n; i++) {
+          if (grid[Math.floor(i / n)][i % n] || seen.has(i)) continue;
+          const area = [i];
+          seen.add(i);
+          for (let head = 0; head < area.length; head++) {
+            const x = area[head] % n, y = (area[head] - x) / n;
+            for (let d = 0; d < 4; d++) {
+              const nx = x + DIRS[d][0], ny = y + DIRS[d][1];
+              if (nx < 0 || ny < 0 || nx >= n || ny >= n) continue;
+              const ni = ny * n + nx;
+              if (grid[ny][nx] || seen.has(ni)) continue;
+              seen.add(ni);
+              area.push(ni);
+            }
+          }
+          if (area.length > best.length) best = area;
+        }
+        return best;
+      }
+
+      function serpentineGrid(n) {
+        const g = Array.from({ length: n }, () => new Array(n).fill(1));
+        for (let y = 0; y < n; y++) {
+          if (y % 2 === 0) {
+            for (let x = 0; x < n; x++) g[y][x] = 0;
+          } else {
+            g[y][y % 4 === 1 ? n - 1 : 0] = 0;
+          }
+        }
+        return g;
+      }
+
+      function generateLevel(index) {
+        const rng = mulberry32((index + 1) * 2654435761 ^ 0x9E3779B9);
+        const n = 4 + Math.floor(index / 6);
+        const targetSteps = 4 + index * 2;
+        const wallRatio = Math.min(0.17, 0.05 + index * 0.0025);
+        const attempts = n <= 12 ? 12 : 2;
+        const serpentine = n > 12;
+        let best = null;
+
+        for (let attempt = 0; attempt < attempts; attempt++) {
+          const grid = serpentine
+            ? serpentineGrid(n)
+            : Array.from({ length: n }, () => new Array(n).fill(0));
+          if (!serpentine) {
+            const wallCount = Math.floor(n * n * wallRatio);
+            for (let k = 0; k < wallCount; k++) {
+              grid[(rng() * n) | 0][(rng() * n) | 0] = 1;
+            }
+          }
+
+          const free = largestFreeArea(grid, n);
+          if (free.length < Math.max(6, n * 2)) continue;
+
+          const wS = free[(rng() * free.length) | 0];
+          const pS = free[(rng() * free.length) | 0];
+          if (pS === wS) continue;
+
+          const goal = findGoal(grid, n, wS, pS, targetSteps, rng);
+          if (!goal || goal.minSteps < 2) continue;
+
+          if (!best || goal.minSteps > best.minSteps) {
+            best = { n, grid, wS, pS, ...goal };
+          }
+          if (best.minSteps >= targetSteps) break;
+        }
+
+        return best || {
+          n: 4, grid: Array.from({ length: 4 }, () => [0, 0, 0, 0]),
+          wS: 0, pS: 15, wG: 15, pG: 0, minSteps: 6
+        };
+      }
+
+      /* ==========================================================
+         Vue 应用
+         ========================================================== */
+      createApp({
+        setup() {
+          const level = ref(null);
+          const levelIndex = ref(0);
+          const wPos = ref(0);
+          const pPos = ref(0);
+          const moves = ref(0);
+          const history = ref([]);
+          const won = ref(false);
+          const showWin = ref(false);
+          const isRecord = ref(false);
+          const bestRecord = ref(null);
+          const winTip = ref('');
+          const boardRef = ref(null);
+
+          let lastMoveTime = 0;
+          let touchStart = null;
+          let bestMap = {};
+
+          const canUndo = computed(() => history.value.length > 0 && !won.value);
+
+          function cellStyle(idx) {
+            const n = level.value.n, x = idx % n, y = (idx - x) / n, s = 100 / n;
+            return { left: x * s + '%', top: y * s + '%', width: s + '%', height: s + '%' };
+          }
+          function tokenStyle(idx) {
+            const n = level.value.n, x = idx % n, y = (idx - x) / n;
+            return {
+              width: 100 / n + '%', height: 100 / n + '%',
+              transform: `translate(${x * 100}%, ${y * 100}%)`
+            };
+          }
+
+          const cells = computed(() => {
+            if (!level.value) return [];
+            const L = level.value, out = [];
+            for (let y = 0; y < L.n; y++) {
+              for (let x = 0; x < L.n; x++) {
+                const idx = y * L.n + x;
+                out.push({ idx, wall: L.grid[y][x] === 1, goalW: idx === L.wG, goalP: idx === L.pG });
+              }
+            }
+            return out;
+          });
+
+          function loadBest() {
+            try { bestMap = JSON.parse(localStorage.getItem(STORE_KEY) || '{}') || {}; }
+            catch (e) { bestMap = {}; }
+          }
+          function saveBest() {
+            try { localStorage.setItem(STORE_KEY, JSON.stringify(bestMap)); } catch (e) { /* 忽略 */ }
+          }
+
+          function loadLevel(index) {
+            levelIndex.value = index;
+            level.value = generateLevel(index);
+            wPos.value = level.value.wS;
+            pPos.value = level.value.pS;
+            moves.value = 0;
+            history.value = [];
+            won.value = false;
+            showWin.value = false;
+            isRecord.value = false;
+            bestRecord.value = bestMap[index] || null;
+            lastMoveTime = 0;
+          }
+
+          function move(dx, dy) {
+            if (won.value || !level.value) return;
+            const now = performance.now();
+            if (now - lastMoveTime < 75) return;
+
+            const L = level.value;
+            const nw = stepIdx(L.grid, L.n, wPos.value, dx, dy);
+            const np = stepIdx(L.grid, L.n, pPos.value, -dx, -dy);
+            if (nw === wPos.value && np === pPos.value) return;
+
+            lastMoveTime = now;
+            history.value.push({ w: wPos.value, p: pPos.value, m: moves.value });
+            wPos.value = nw;
+            pPos.value = np;
+            moves.value++;
+
+            if (wPos.value === L.wG && pPos.value === L.pG) finish();
+          }
+
+          function finish() {
+            won.value = true;
+            const prev = bestMap[levelIndex.value];
+            isRecord.value = !prev || moves.value < prev;
+            if (isRecord.value) {
+              bestMap[levelIndex.value] = moves.value;
+              saveBest();
+            }
+            bestRecord.value = bestMap[levelIndex.value];
+
+            const diff = moves.value - level.value.minSteps;
+            if (diff === 0) winTip.value = '完美！这就是最短解。';
+            else if (diff <= 2) winTip.value = '几乎完美，只差一点点。';
+            else if (diff <= 6) winTip.value = '干得漂亮，还有更短的走法。';
+            else winTip.value = '通关了！试试找一条更优雅的路径？';
+
+            setTimeout(() => { if (won.value) showWin.value = true; }, 240);
+          }
+
+          function undo() {
+            if (won.value) return;
+            const prev = history.value.pop();
+            if (!prev) return;
+            wPos.value = prev.w;
+            pPos.value = prev.p;
+            moves.value = prev.m;
+          }
+          function reset() {
+            if (won.value || !level.value) return;
+            wPos.value = level.value.wS;
+            pPos.value = level.value.pS;
+            moves.value = 0;
+            history.value = [];
+          }
+          function nextLevel() { loadLevel(levelIndex.value + 1); }
+          function replay() { loadLevel(levelIndex.value); }
+
+          const KEYMAP = {
+            ArrowUp: [0, -1], ArrowDown: [0, 1], ArrowLeft: [-1, 0], ArrowRight: [1, 0],
+            w: [0, -1], s: [0, 1], a: [-1, 0], d: [1, 0],
+            W: [0, -1], S: [0, 1], A: [-1, 0], D: [1, 0]
+          };
+          function onKey(e) {
+            if (e.key === 'z' || e.key === 'Z') { undo(); return; }
+            if (e.key === 'r' || e.key === 'R') { reset(); return; }
+            const dir = KEYMAP[e.key];
+            if (!dir) return;
+            e.preventDefault();
+            move(dir[0], dir[1]);
+          }
+          function onTouchStart(e) {
+            if (e.touches.length !== 1) return;
+            touchStart = { x: e.touches[0].clientX, y: e.touches[0].clientY };
+          }
+          function onTouchEnd(e) {
+            if (!touchStart) return;
+            const t = e.changedTouches[0];
+            const dx = t.clientX - touchStart.x, dy = t.clientY - touchStart.y;
+            touchStart = null;
+            if (Math.abs(dx) < 22 && Math.abs(dy) < 22) return;
+            if (Math.abs(dx) > Math.abs(dy)) move(dx > 0 ? 1 : -1, 0);
+            else move(0, dy > 0 ? 1 : -1);
+          }
+
+          onMounted(() => {
+            loadBest();
+            loadLevel(0);
+            document.addEventListener('keydown', onKey, { passive: false });
+          });
+          onBeforeUnmount(() => document.removeEventListener('keydown', onKey));
+
+          return {
+            level, levelIndex, wPos, pPos, moves, won, showWin, isRecord, bestRecord, winTip,
+            boardRef, cells, canUndo, cellStyle, tokenStyle,
+            move, undo, reset, nextLevel, replay, onTouchStart, onTouchEnd
+          };
+        }
+      }).mount('#app');
+    })();
+  </script>
+</body>
+
+</html>
