@@ -513,8 +513,6 @@
       ref="readerEl"
       class="reader-scroll relative flex-1 overflow-y-auto overscroll-contain"
       @scroll.passive="onScroll"
-      @touchstart.passive="onTouchStart"
-      @touchend.passive="onTouchEnd"
     >
       <article
         v-if="currentChapter"
@@ -946,9 +944,6 @@
       let db = null;
       let toastTimer = null;
       let scrollTimer = null;
-      let touchStartX = 0;
-      let touchStartY = 0;
-      let touchStartTime = 0;
 
       const currentChapter = computed(function () {
         return chapters.value[currentIndex.value] || null;
@@ -1277,44 +1272,12 @@
         }
       }
 
-      function onTouchStart(e) {
-        const t = e.changedTouches[0];
-        touchStartX = t.clientX;
-        touchStartY = t.clientY;
-        touchStartTime = Date.now();
-      }
-
-      function onTouchEnd(e) {
-        if (!currentNovel.value || !chapters.value.length) return;
-
-        const t = e.changedTouches[0];
-        const dx = t.clientX - touchStartX;
-        const dy = t.clientY - touchStartY;
-        const dt = Date.now() - touchStartTime;
-
-        const isHorizontal = Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(dy) * 1.6 && dt < 700;
-        if (!isHorizontal) return;
-
-        const selection = window.getSelection && window.getSelection();
-        if (selection && String(selection).length > 0) return;
-
-        if (dx > 0) goToChapter(currentIndex.value - 1);
-        else goToChapter(currentIndex.value + 1);
-      }
-
       function onKeydown(e) {
         if (e.key === 'Escape') {
           if (catalogOpen.value) { closeCatalog(); return; }
           if (sidebarOpen.value) { sidebarOpen.value = false; return; }
           if (showFontPanel.value) { showFontPanel.value = false; return; }
         }
-
-        const tag = (e.target && e.target.tagName) || '';
-        if (tag === 'INPUT' || tag === 'TEXTAREA') return;
-        if (!currentNovel.value) return;
-
-        if (e.key === 'ArrowLeft') goToChapter(currentIndex.value - 1);
-        else if (e.key === 'ArrowRight') goToChapter(currentIndex.value + 1);
       }
 
       onMounted(async function () {
@@ -1355,7 +1318,7 @@
         isActiveNovel, selectNovel, goHome, goToChapter, selectChapter,
         openCatalog, closeCatalog, triggerImport, onFileInput, deleteNovel,
         toggleTheme, changeFontSize, setFontSize,
-        onScroll, onTouchStart, onTouchEnd
+        onScroll
       };
     }
   });
